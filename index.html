@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090814" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="美灵塔罗 · Meiling Celestial Tarot — 沉浸式星辰塔罗牌占卜小程序，包含二十二张大阿卡纳原创艺术牌面、经典四牌阵、洗牌抽牌仪式、深度解读与签文海报生成。" />
+  <meta name="description" content="美灵塔罗 · Meiling Celestial Tarot — 沉浸式星辰塔罗牌占卜小程序，完整收录 78 张大小阿卡纳（22大牌 + 56小牌）、经典四牌阵、洗牌抽牌仪式、深度解读与签文海报生成。" />
   <title>美灵塔罗 · 星辰占卜殿堂</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090814'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23D4AF6A' stroke-width='2'/%3E%3Cpath d='M32 10 L36 28 L54 32 L36 36 L32 54 L28 36 L10 32 L28 28 Z' fill='%23D4AF6A'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/style.css" />
@@ -28,7 +28,7 @@
     </button>
 
     <div class="nav-actions">
-      <button type="button" class="icon-pill" id="btnCodex" title="二十二大阿卡纳牌义图鉴">
+      <button type="button" class="icon-pill" id="btnCodex" title="七十八张完整塔罗牌义图鉴">
         <span class="pill-icon" aria-hidden="true">❖</span>
         <span class="pill-label">牌义图鉴</span>
       </button>
@@ -58,11 +58,11 @@
     <!-- ========== 视图 1：欢迎殿堂 ========== -->
     <section class="view active" id="view-welcome">
       <div class="hero-stage">
-        <div class="hero-eyebrow">✦  二十二大阿卡纳 · 星辰秘境占卜  ✦</div>
+        <div class="hero-eyebrow">✦  七十八张完整韦特塔罗 · 星辰秘境占卜  ✦</div>
         <h1 class="hero-title">星辰低语，牌面映心</h1>
         <p class="hero-subtitle">
           在静谧片刻里沉淀呼吸，向潜意识提出一个诚实的问题。<br />
-          二十二张鎏金大阿卡纳，为你照见当下能量与前路微光。
+          二十二张大阿卡纳与五十六张小阿卡纳，为你照见灵魂课题与日常微光。
         </p>
 
         <!-- 三张悬浮预览牌 -->
@@ -89,16 +89,16 @@
 
         <div class="hero-features">
           <div class="feature-chip">
+            <span class="fc-icon">✦</span>
+            <span>78 张大小阿卡纳全库</span>
+          </div>
+          <div class="feature-chip">
             <span class="fc-icon">◈</span>
             <span>四大经典牌阵</span>
           </div>
           <div class="feature-chip">
             <span class="fc-icon">☾</span>
-            <span>正逆位深度解析</span>
-          </div>
-          <div class="feature-chip">
-            <span class="fc-icon">✦</span>
-            <span>专属签文海报生成</span>
+            <span>正逆位与签文海报</span>
           </div>
         </div>
       </div>
@@ -142,6 +142,12 @@
           <div class="spread-grid" id="spreadGrid"></div>
         </div>
 
+        <!-- 选择牌组模式 -->
+        <div class="field-block">
+          <label class="field-label">选择占卜牌库</label>
+          <div class="deck-mode-grid" id="deckModeGrid"></div>
+        </div>
+
         <!-- 逆位开关 -->
         <div class="setup-options-row">
           <label class="toggle-wrap" for="toggleReversed">
@@ -179,7 +185,7 @@
         </div>
 
         <p class="ritual-guide-text" id="shuffleGuide">
-          正在打乱二十二张大阿卡纳星流……请在心里默念问题三遍
+          正在打乱七十八张大小阿卡纳星流……请在心里默念问题三遍
         </p>
 
         <div class="action-bar center">
@@ -200,11 +206,15 @@
           <p class="draw-subtitle" id="drawSubtitle">轻触那张向你发出微光召唤的牌背</p>
         </div>
 
-        <!-- 星弧牌扇 / 移动端流畅滑动牌带 -->
-        <div class="deck-fan-viewport" id="deckFanViewport">
-          <div class="deck-fan-track" id="deckFanTrack"></div>
+        <!-- 星弧牌扇 / 78张丝滑星辰牌河 -->
+        <div class="deck-fan-shell">
+          <button type="button" class="deck-nav-btn deck-nav-prev hidden" id="btnDeckPrev" aria-label="向左浏览牌背">‹</button>
+          <div class="deck-fan-viewport" id="deckFanViewport">
+            <div class="deck-fan-track" id="deckFanTrack"></div>
+          </div>
+          <button type="button" class="deck-nav-btn deck-nav-next hidden" id="btnDeckNext" aria-label="向右浏览牌背">›</button>
         </div>
-        <p class="scroll-hint-mobile">← 左右滑动浏览全部 22 张星辰牌背 →</p>
+        <p class="scroll-hint-mobile" id="drawScrollHint">← 左右滑动或滚轮浏览全部 78 张星辰牌背 →</p>
 
         <!-- 牌位收集槽 -->
         <div class="slot-tray" id="slotTray"></div>
@@ -312,22 +322,34 @@
     </div>
   </div>
 
-  <!-- ========== 弹窗：二十二大阿卡纳牌义图鉴 ========== -->
+  <!-- ========== 弹窗：七十八张完整塔罗牌义图鉴 ========== -->
   <div class="modal-overlay hidden" id="codexModal" role="dialog" aria-modal="true" aria-labelledby="codexTitle">
     <div class="modal-sheet modal-sheet-lg">
       <div class="modal-head">
         <div>
-          <span class="section-kicker">MAJOR ARCANA CODEX</span>
-          <h3 id="codexTitle">二十二大阿卡纳图鉴</h3>
+          <span class="section-kicker">COMPLETE 78-CARD TAROT CODEX</span>
+          <h3 id="codexTitle">七十八张全套塔罗图鉴</h3>
         </div>
         <button type="button" class="close-btn" data-close="codexModal" aria-label="关闭">✕</button>
       </div>
-      <div class="codex-filters" id="codexFilters">
-        <button type="button" class="filter-pill active" data-element="all">全部 (22)</button>
-        <button type="button" class="filter-pill" data-element="火">火元素</button>
-        <button type="button" class="filter-pill" data-element="水">水元素</button>
-        <button type="button" class="filter-pill" data-element="风">风元素</button>
-        <button type="button" class="filter-pill" data-element="土">土元素</button>
+      <div class="codex-toolbar">
+        <div class="codex-search-wrap">
+          <span class="codex-search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            id="codexSearchInput"
+            class="codex-search-input"
+            placeholder="搜索牌名、英文名、关键词或星象（如：圣杯三、星星、逆位关键词）"
+          />
+        </div>
+        <div class="codex-filters" id="codexFilters">
+          <button type="button" class="filter-pill active" data-suit="all">全部 (78)</button>
+          <button type="button" class="filter-pill" data-suit="major">大阿卡纳 (22)</button>
+          <button type="button" class="filter-pill" data-suit="wands">权杖 · 火 (14)</button>
+          <button type="button" class="filter-pill" data-suit="cups">圣杯 · 水 (14)</button>
+          <button type="button" class="filter-pill" data-suit="swords">宝剑 · 风 (14)</button>
+          <button type="button" class="filter-pill" data-suit="pentacles">星币 · 土 (14)</button>
+        </div>
       </div>
       <div class="codex-body" id="codexBody"></div>
     </div>
@@ -370,6 +392,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 脚本按序加载，兼容本地直接打开与静态服务器 -->
+  <script src="js/minor-arcana-data.js"></script>
   <script src="js/tarot-data.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/reading-engine.js"></script>

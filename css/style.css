@@ -955,15 +955,122 @@ img {
   color: var(--text-sub);
 }
 
+/* 牌库模式选择（78全库 vs 22大阿卡纳） */
+.deck-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.deck-mode-btn {
+  text-align: left;
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  background: rgba(20, 17, 40, 0.72);
+  border: 1px solid rgba(212, 175, 106, 0.2);
+  transition: all 0.24s var(--ease-mystic);
+  cursor: pointer;
+}
+
+.deck-mode-btn:hover {
+  border-color: rgba(212, 175, 106, 0.45);
+  background: rgba(28, 23, 54, 0.85);
+}
+
+.deck-mode-btn.active {
+  border-color: var(--gold-bright);
+  background: linear-gradient(145deg, rgba(212, 175, 106, 0.16), rgba(30, 23, 58, 0.9));
+  box-shadow: 0 0 22px rgba(212, 175, 106, 0.14);
+}
+
+.deck-mode-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.deck-mode-name {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.deck-mode-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(212, 175, 106, 0.16);
+  color: var(--gold-bright);
+}
+
+.deck-mode-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-sub);
+}
+
+.deck-fan-shell {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  margin: 22px auto 8px;
+}
+
+.deck-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(16, 13, 34, 0.88);
+  border: 1px solid rgba(212, 175, 106, 0.55);
+  color: var(--gold-bright);
+  font-size: 22px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.deck-nav-btn:hover {
+  background: rgba(212, 175, 106, 0.22);
+  border-color: var(--gold-bright);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.deck-nav-prev {
+  left: 6px;
+}
+
+.deck-nav-next {
+  right: 6px;
+}
+
 .deck-fan-viewport {
   width: 100%;
   max-width: 920px;
-  margin: 22px auto 8px;
+  margin: 0 auto;
   padding: 46px 16px 32px;
   overflow-x: auto;
   overflow-y: visible;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+}
+
+.deck-fan-viewport.is-ribbon-vp {
+  max-width: 100%;
+  padding: 44px 48px 26px;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
 }
 
 .deck-fan-viewport::-webkit-scrollbar {
@@ -978,6 +1085,24 @@ img {
   min-width: 780px;
   height: 210px;
   padding: 0 40px;
+}
+
+.deck-fan-track.is-ribbon {
+  justify-content: flex-start;
+  min-width: max-content;
+  height: 186px;
+  padding: 0 36px;
+}
+
+.deck-fan-track.is-ribbon .fan-card {
+  width: 86px;
+  height: 129px;
+  margin-left: -46px;
+  transform-origin: center bottom;
+}
+
+.deck-fan-track.is-ribbon .fan-card:first-child {
+  margin-left: 0;
 }
 
 .fan-card {
@@ -1018,6 +1143,10 @@ img {
   margin: 0 0 14px;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.scroll-hint-mobile.always-show {
+  display: block;
 }
 
 /* 牌位收集槽 */
@@ -1509,6 +1638,15 @@ img {
   background: rgba(212, 175, 106, 0.14);
 }
 
+.detail-arcana-badge {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(212, 175, 106, 0.18);
+  color: var(--text-sub);
+}
+
 .detail-orient-badge {
   font-size: 11.5px;
   padding: 3px 9px;
@@ -1777,13 +1915,72 @@ img {
   color: var(--text-sub);
 }
 
-/* 图鉴网格 */
+/* 图鉴工具栏、搜索与分组网格 */
+.codex-toolbar {
+  padding: 12px 22px;
+  border-bottom: 1px solid rgba(212, 175, 106, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.codex-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.codex-search-icon {
+  position: absolute;
+  left: 13px;
+  font-size: 15px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.codex-search-input {
+  width: 100%;
+  padding: 9px 14px 9px 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 106, 0.22);
+  background: rgba(14, 12, 28, 0.78);
+  color: var(--text-main);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.codex-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.codex-search-input:focus {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px rgba(212, 175, 106, 0.15);
+}
+
 .codex-filters {
   display: flex;
   gap: 8px;
-  padding: 12px 22px;
-  border-bottom: 1px solid rgba(212, 175, 106, 0.1);
   flex-wrap: wrap;
+}
+
+.codex-group {
+  margin-bottom: 24px;
+}
+
+.codex-group:last-child {
+  margin-bottom: 4px;
+}
+
+.codex-group-title {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--gold-bright);
+  letter-spacing: 0.04em;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(212, 175, 106, 0.16);
 }
 
 .filter-pill {
@@ -1956,8 +2153,19 @@ img {
     border-radius: 18px;
   }
 
-  .spread-grid {
+  .spread-grid,
+  .deck-mode-grid {
     grid-template-columns: 1fr;
+  }
+
+  .deck-nav-btn {
+    display: none;
+  }
+
+  .deck-fan-viewport.is-ribbon-vp {
+    padding: 30px 14px 20px;
+    mask-image: none;
+    -webkit-mask-image: none;
   }
 
   .hero-cards-fan {

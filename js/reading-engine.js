@@ -64,7 +64,7 @@
     const spread = Data.SPREADS.find((s) => s.id === reading.spreadId) || Data.SPREADS[0];
     const topic = Data.TOPICS.find((t) => t.id === reading.topicId) || Data.TOPICS[0];
     const drawn = reading.cards.map((entry, idx) => {
-      const card = Data.MAJOR_ARCANA.find((c) => c.id === entry.cardId);
+      const card = Data.getCardById(entry.cardId);
       const pos = spread.positions[idx] || { name: `牌位 ${idx + 1}`, short: `位${idx + 1}`, meaning: '' };
       const side = entry.reversed ? card.reversed : card.upright;
       return { card, reversed: entry.reversed, pos, side };
@@ -130,8 +130,28 @@
     const anchorCard = spread.id === 'pentagram' ? drawn[3] : drawn[drawn.length - 1];
     const headlineOracle = anchorCard.side.oracle;
 
-    // 5. 元素补充建议
-    const elementInsight =
+    // 5. 大小阿卡纳结构与元素补充建议
+    const majorCount = drawn.filter((d) => d.card.arcana === 'major').length;
+    const minorCount = total - majorCount;
+    let arcanaNote = '';
+    if (reading.deckMode !== 'major') {
+      if (total === 1) {
+        arcanaNote =
+          majorCount === 1
+            ? '本次抽中大阿卡纳，提示此事牵动较深层的人生课题或重要转折节点。'
+            : `本次抽中小阿卡纳（${drawn[0].card.suitCn}牌组），指引聚焦于眼下具体的日常行动、人际互动与可立即掌控的细节。`;
+      } else if (majorCount === total) {
+        arcanaNote = '整组牌阵全为大阿卡纳，象征高维灵魂课题与人生重要拐点正在汇流，请给予此事足够的敬畏与专注。';
+      } else if (majorCount === 0) {
+        arcanaNote = '整组牌阵均落于小阿卡纳，说明局势的主导权牢牢握在你自己的日常选择与执行节奏之中，调整具体做法即可改写走向。';
+      } else if (majorCount >= Math.ceil(total / 2)) {
+        arcanaNote = `牌阵包含 ${majorCount} 张大阿卡纳与 ${minorCount} 张小阿卡纳，宏观命定课题与现实落点交织，既要顺应大势，也要稳抓细节。`;
+      } else {
+        arcanaNote = `牌阵以 ${minorCount} 张小阿卡纳为主、辅以 ${majorCount} 张大阿卡纳，既有清晰可执行的日常指引，也暗藏值得留意的长期成长契机。`;
+      }
+    }
+
+    const baseElementInsight =
       total === 1
         ? `此牌归属${dominantMeta.name}（${dominantMeta.traits}），${dominantMeta.dominantNote}`
         : `${dominantMeta.dominantNote}${
@@ -140,10 +160,14 @@
               : ''
           }`;
 
+    const elementInsight = arcanaNote ? `${arcanaNote} ${baseElementInsight}` : baseElementInsight;
+
     return {
       spread,
       topic,
       drawn,
+      majorCount,
+      minorCount,
       elementCounts,
       dominantElement,
       dominantMeta,
@@ -155,21 +179,26 @@
     };
   }
 
+  function formatCardLabel(card) {
+    return card.arcana === 'major' ? `${card.numeral} · ${card.nameZh}` : card.nameZh;
+  }
+
   /**
    * 生成便于复制到微信/笔记的纯文本占卜摘要
    */
   function buildShareText(reading, synthesis) {
     const dateStr = formatDate(reading.createdAt);
+    const deckLabel = reading.deckMode === 'major' ? '22大阿卡纳' : '78张完整牌库';
     const lines = [
       `✦ 美灵塔罗 · 星辰占卜记录 ✦`,
       `时间：${dateStr}`,
-      `主题：${synthesis.topic.label} ｜ 牌阵：${synthesis.spread.name}`,
+      `主题：${synthesis.topic.label} ｜ 牌阵：${synthesis.spread.name}（${deckLabel}）`,
       reading.question ? `问卜：${reading.question}` : `问卜：静心默念`,
       ``,
       `【抽得牌面】`,
       ...synthesis.drawn.map(
         (d, i) =>
-          `${i + 1}. ${d.pos.name}：${d.card.numeral}. ${d.card.nameZh}（${d.reversed ? '逆位' : '正位'}）· ${d.side.keywords.slice(0, 3).join(' / ')}`
+          `${i + 1}. ${d.pos.name}：${formatCardLabel(d.card)}（${d.reversed ? '逆位' : '正位'}）· ${d.side.keywords.slice(0, 3).join(' / ')}`
       ),
       ``,
       `【美灵综合启示】`,
@@ -417,8 +446,8 @@
     ctx.fillText(d.pos.name, x + w / 2, y + h + 28);
 
     ctx.fillStyle = '#F6EFE2';
-    ctx.font = '600 20px "Noto Serif SC", "PingFang SC", serif';
-    ctx.fillText(`${d.card.numeral} · ${d.card.nameZh} (${d.reversed ? '逆位' : '正位'})`, x + w / 2, y + h + 56);
+    ctx.font = '600 19px "Noto Serif SC", "PingFang SC", serif';
+    ctx.fillText(`${formatCardLabel(d.card)} (${d.reversed ? '逆位' : '正位'})`, x + w / 2, y + h + 56);
     ctx.restore();
   }
 

@@ -15,6 +15,7 @@
     view: 'welcome',
     topicId: 'general',
     spreadId: 'timeflow',
+    deckMode: 'full', // 'full' (78张完整牌库) | 'major' (仅22张大阿卡纳)
     question: '',
     allowReversed: true,
     shuffledDeck: [],
@@ -24,6 +25,14 @@
     flippedSet: new Set(),
     history: []
   };
+
+  function formatCardTitle(card) {
+    return card.arcana === 'major' ? `${card.numeral} · ${card.nameZh}` : card.nameZh;
+  }
+
+  function getArcanaBadgeText(card) {
+    return card.arcana === 'major' ? '大阿卡纳' : `小阿卡纳 · ${card.suitCn}`;
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -194,6 +203,30 @@
       });
     });
 
+    // 牌组模式（78张全套 / 22张大阿卡纳）
+    const deckModeGrid = $('deckModeGrid');
+    if (deckModeGrid) {
+      deckModeGrid.innerHTML = Data.DECK_MODES.map(
+        (m) => `
+        <button type="button" class="deck-mode-btn ${m.id === state.deckMode ? 'active' : ''}" data-deck-mode="${m.id}">
+          <div class="deck-mode-top">
+            <span class="deck-mode-name">${m.name}</span>
+            <span class="deck-mode-badge">${m.count} 张</span>
+          </div>
+          <p class="deck-mode-desc">${m.desc}</p>
+        </button>
+      `
+      ).join('');
+
+      deckModeGrid.querySelectorAll('.deck-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.deckMode = btn.dataset.deckMode;
+          Sound.playChime(587.33, 0.22, 0.04);
+          renderSetupView();
+        });
+      });
+    }
+
     $('toggleReversed').checked = state.allowReversed;
     updateCharCounter();
   }
@@ -246,17 +279,19 @@
   function triggerShuffleMotion() {
     const deck = $('shuffleDeck');
     const guide = $('shuffleGuide');
-    state.shuffledDeck = Engine.secureShuffle(Data.MAJOR_ARCANA);
+    const sourceDeck = Data.getDeckByMode(state.deckMode);
+    const deckDesc = state.deckMode === 'major' ? '二十二张大阿卡纳' : '七十八张大小阿卡纳';
+    state.shuffledDeck = Engine.secureShuffle(sourceDeck);
 
     deck.classList.remove('is-shuffling');
     void deck.offsetWidth;
     deck.classList.add('is-shuffling');
-    guide.textContent = '星辰牌流洗切中……请深呼吸，将注意力柔和地放在你的问题上';
+    guide.textContent = `正在打乱${deckDesc}星流……请深呼吸，将注意力柔和地放在你的问题上`;
     Sound.playShuffle();
 
     if (shuffleTimer) clearTimeout(shuffleTimer);
     shuffleTimer = setTimeout(() => {
-      guide.textContent = '洗牌已就绪，凭直觉点击「注入直觉并展牌」，或再洗一次';
+      guide.textContent = `${deckDesc}洗牌已就绪，凭直觉点击「注入直觉并展牌」，或再洗一次`;
     }, 1500);
   }
 
@@ -289,14 +324,40 @@
 
   function renderFanDeck() {
     const track = $('deckFanTrack');
+    const vp = $('deckFanViewport');
+    const prevBtn = $('btnDeckPrev');
+    const nextBtn = $('btnDeckNext');
+    const hint = $('drawScrollHint');
     const total = state.shuffledDeck.length;
+    const isRibbon = total > 26;
+
+    track.classList.toggle('is-ribbon', isRibbon);
+    if (vp) vp.classList.toggle('is-ribbon-vp', isRibbon);
+    if (prevBtn) prevBtn.classList.toggle('hidden', !isRibbon);
+    if (nextBtn) nextBtn.classList.toggle('hidden', !isRibbon);
+    if (hint) {
+      hint.textContent = isRibbon
+        ? `← 左右滑动、滚轮或点击两侧箭头，从 ${total} 张星辰牌河中凭直觉点选 →`
+        : `← 左右滑动浏览全部 ${total} 张星辰牌背 →`;
+      hint.classList.toggle('always-show', isRibbon);
+    }
+
     const mid = (total - 1) / 2;
 
     track.innerHTML = state.shuffledDeck
       .map((_, idx) => {
-        const offset = idx - mid;
-        const rot = (offset * 2.15).toFixed(2);
-        const arcY = (Math.pow(offset, 2) * 0.42).toFixed(1);
+        let rot = '0.00';
+        let arcY = '0.0';
+        if (isRibbon) {
+          // 78张丝滑星辰牌河：轻盈波浪节奏，避免边缘过倾
+          const wave = Math.sin((idx / total) * Math.PI * 3);
+          rot = (wave * 2.4).toFixed(2);
+          arcY = (Math.abs(wave) * 8).toFixed(1);
+        } else {
+          const offset = idx - mid;
+          rot = (offset * 2.15).toFixed(2);
+          arcY = (Math.pow(offset, 2) * 0.42).toFixed(1);
+        }
         return `
           <button
             type="button"
@@ -407,6 +468,7 @@
       createdAt: Date.now(),
       topicId: state.topicId,
       spreadId: state.spreadId,
+      deckMode: state.deckMode,
       question: state.question,
       allowReversed: state.allowReversed,
       cards: state.selectedCards.map((c) => ({ cardId: c.cardId, reversed: c.reversed }))
@@ -422,8 +484,9 @@
     state.flippedSet = new Set();
 
     const syn = state.currentSynthesis;
+    const deckLabel = reading.deckMode === 'major' ? '22大牌' : '78全库';
     $('revealTopicPill').textContent = `${syn.topic.icon} ${syn.topic.label}`;
-    $('revealSpreadPill').textContent = syn.spread.name;
+    $('revealSpreadPill').textContent = `${syn.spread.name} · ${deckLabel}`;
     $('revealQuestion').textContent = reading.question
       ? `“${reading.question}”`
       : `「${syn.topic.label}」· 静心默念的星辰启示`;
@@ -449,7 +512,7 @@
               </div>
             </div>
             <div class="tarot-caption">
-              <div class="tarot-caption-name">${d.card.numeral} · ${d.card.nameZh}</div>
+              <div class="tarot-caption-name">${formatCardTitle(d.card)}</div>
               <div class="tarot-caption-en">${d.card.nameEn}</div>
             </div>
           </div>
@@ -569,9 +632,10 @@
             <div class="detail-card-content">
               <div class="detail-top-meta">
                 <span class="detail-pos-badge">牌位 ${idx + 1} · ${d.pos.name}</span>
+                <span class="detail-arcana-badge">${getArcanaBadgeText(d.card)}</span>
                 <span class="detail-orient-badge ${d.reversed ? 'reversed' : 'upright'}">${d.reversed ? '逆位 · 内在提醒' : '正位 · 顺势显化'}</span>
               </div>
-              <h4 class="detail-card-heading">${d.card.numeral}. ${d.card.nameZh}<span>${d.card.nameEn} · ${d.card.archetype}</span></h4>
+              <h4 class="detail-card-heading">${formatCardTitle(d.card)}<span>${d.card.nameEn} · ${d.card.archetype}</span></h4>
               <p class="detail-pos-meaning">${d.pos.meaning}</p>
               <div class="keyword-row">
                 ${d.side.keywords.map((k) => `<span class="keyword-tag">${k}</span>`).join('')}
@@ -690,7 +754,7 @@
         const topic = Data.TOPICS.find((t) => t.id === item.topicId) || Data.TOPICS[0];
         const cardPills = item.cards
           .map((c) => {
-            const card = Data.MAJOR_ARCANA.find((m) => m.id === c.cardId);
+            const card = Data.getCardById(c.cardId);
             return `<span class="mini-card-pill">${card ? card.nameZh : ''}${c.reversed ? '·逆' : ''}</span>`;
           })
           .join('');
@@ -719,24 +783,20 @@
   }
 
   /* ========================================================================
-     二十二大阿卡纳牌义图鉴
+     七十八张完整塔罗牌义图鉴
      ======================================================================== */
-  let codexElement = 'all';
+  let codexSuit = 'all';
+  let codexQuery = '';
 
-  function renderCodexGrid() {
-    const list =
-      codexElement === 'all'
-        ? Data.MAJOR_ARCANA
-        : Data.MAJOR_ARCANA.filter((c) => c.element === codexElement);
-
-    $('codexBody').innerHTML = `
+  function renderCodexCardsHtml(cards) {
+    return `
       <div class="codex-grid">
-        ${list
+        ${cards
           .map(
             (c) => `
           <button type="button" class="codex-card" data-card-id="${c.id}">
             <img src="${c.image}" alt="${c.nameZh}" loading="lazy" />
-            <div class="codex-card-name">${c.numeral}. ${c.nameZh}</div>
+            <div class="codex-card-name">${formatCardTitle(c)}</div>
             <div class="codex-card-sub">${c.element} · ${c.nameEn}</div>
           </button>
         `
@@ -744,18 +804,67 @@
           .join('')}
       </div>
     `;
+  }
 
-    $('codexBody')
-      .querySelectorAll('.codex-card')
-      .forEach((btn) => {
-        btn.addEventListener('click', () => {
-          openCardInspect(Number(btn.dataset.cardId), 'upright');
-        });
+  function renderCodexGrid() {
+    const q = codexQuery.trim().toLowerCase();
+    const filtered = Data.ALL_CARDS.filter((c) => {
+      if (codexSuit !== 'all' && c.suit !== codexSuit) return false;
+      if (!q) return true;
+      const haystack = [
+        c.nameZh,
+        c.nameEn,
+        c.numeral,
+        c.suitCn,
+        c.element,
+        c.astrology,
+        c.archetype,
+        c.upright.keywords.join(' '),
+        c.reversed.keywords.join(' ')
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+    const body = $('codexBody');
+    if (filtered.length === 0) {
+      body.innerHTML = `<div class="history-empty">没有找到与「${escapeHtml(codexQuery)}」相关的塔罗牌，请换个关键词试试。</div>`;
+      return;
+    }
+
+    if (codexSuit === 'all' && !q) {
+      const groups = [
+        { key: 'major', title: '☀ 大阿卡纳 · 灵魂主轴（22 张）' },
+        { key: 'wands', title: '🜂 权杖牌组 · 火元素 · 意志与行动（14 张）' },
+        { key: 'cups', title: '🜄 圣杯牌组 · 水元素 · 情感与直觉（14 张）' },
+        { key: 'swords', title: '🜁 宝剑牌组 · 风元素 · 理智与抉择（14 张）' },
+        { key: 'pentacles', title: '🜃 星币牌组 · 土元素 · 物质与丰盛（14 张）' }
+      ];
+      body.innerHTML = groups
+        .map((g) => {
+          const cards = filtered.filter((c) => c.suit === g.key);
+          return `
+            <div class="codex-group">
+              <div class="codex-group-title">${g.title}</div>
+              ${renderCodexCardsHtml(cards)}
+            </div>
+          `;
+        })
+        .join('');
+    } else {
+      body.innerHTML = renderCodexCardsHtml(filtered);
+    }
+
+    body.querySelectorAll('.codex-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openCardInspect(Number(btn.dataset.cardId), 'upright');
       });
+    });
   }
 
   function openCardInspect(cardId, initialSide = 'upright') {
-    const card = Data.MAJOR_ARCANA.find((c) => c.id === cardId);
+    const card = Data.getCardById(cardId);
     if (!card) return;
 
     let activeSide = initialSide;
@@ -763,8 +872,8 @@
     function renderInspectContent() {
       const side = activeSide === 'reversed' ? card.reversed : card.upright;
       $('inspectHeadTitle').innerHTML = `
-        <span class="section-kicker">${card.element}元素 · ${card.astrology}</span>
-        <h3>${card.numeral}. ${card.nameZh} · ${card.nameEn}</h3>
+        <span class="section-kicker">${getArcanaBadgeText(card)} · ${card.element}元素 · ${card.astrology}</span>
+        <h3>${formatCardTitle(card)} · ${card.nameEn}</h3>
       `;
       $('inspectBody').innerHTML = `
         <div class="inspect-layout">
@@ -879,6 +988,33 @@
     $('btnAutoDraw').addEventListener('click', autoDrawRemaining);
     $('btnProceedReveal').addEventListener('click', startRevealFromDraw);
 
+    // 78张星辰牌河左右导航 + 桌面鼠标滚轮横向滑动
+    const deckVp = $('deckFanViewport');
+    const prevBtn = $('btnDeckPrev');
+    const nextBtn = $('btnDeckNext');
+    if (prevBtn && deckVp) {
+      prevBtn.addEventListener('click', () => {
+        deckVp.scrollBy({ left: -Math.max(280, deckVp.clientWidth * 0.65), behavior: 'smooth' });
+      });
+    }
+    if (nextBtn && deckVp) {
+      nextBtn.addEventListener('click', () => {
+        deckVp.scrollBy({ left: Math.max(280, deckVp.clientWidth * 0.65), behavior: 'smooth' });
+      });
+    }
+    if (deckVp) {
+      deckVp.addEventListener(
+        'wheel',
+        (e) => {
+          if (deckVp.scrollWidth > deckVp.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            deckVp.scrollLeft += e.deltaY * 1.1;
+          }
+        },
+        { passive: false }
+      );
+    }
+
     $('btnFlipAll').addEventListener('click', flipAllRemaining);
     $('btnGeneratePoster').addEventListener('click', handleGeneratePoster);
     $('btnCopyText').addEventListener('click', handleCopyShareText);
@@ -919,11 +1055,19 @@
       openModal('codexModal');
     });
 
+    const codexSearch = $('codexSearchInput');
+    if (codexSearch) {
+      codexSearch.addEventListener('input', () => {
+        codexQuery = codexSearch.value;
+        renderCodexGrid();
+      });
+    }
+
     $('codexFilters')
       .querySelectorAll('.filter-pill')
       .forEach((pill) => {
         pill.addEventListener('click', () => {
-          codexElement = pill.dataset.element;
+          codexSuit = pill.dataset.suit;
           $('codexFilters')
             .querySelectorAll('.filter-pill')
             .forEach((p) => p.classList.toggle('active', p === pill));

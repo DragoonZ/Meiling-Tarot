@@ -904,10 +904,64 @@
     }
   };
 
+  MAJOR_ARCANA.forEach(function (item) {
+    item.arcana = 'major';
+    item.suit = 'major';
+    item.suitCn = '大阿卡纳';
+  });
+
+  const MINOR_ARCANA = Array.isArray(global.MeilingMinorArcana) ? global.MeilingMinorArcana : [];
+  const ALL_CARDS = MAJOR_ARCANA.concat(MINOR_ARCANA);
+
+  const CARD_MAP = {};
+  ALL_CARDS.forEach(function (c) {
+    CARD_MAP[c.id] = c;
+  });
+
+  const DECK_MODES = [
+    {
+      id: 'full',
+      name: '全套 78 张牌',
+      short: '全套 78 张',
+      count: ALL_CARDS.length,
+      desc: '22 大阿卡纳 + 56 小阿卡纳，兼顾灵魂课题与日常细节'
+    },
+    {
+      id: 'major',
+      name: '仅 22 张大阿卡纳',
+      short: '仅大牌 22 张',
+      count: MAJOR_ARCANA.length,
+      desc: '经典大牌占卜，聚焦人生主轴与重大转折启示'
+    }
+  ];
+
+  const SUITS_META = {
+    all: { id: 'all', name: '全部牌库', short: '全部', symbol: '✦', element: '全元素', count: ALL_CARDS.length },
+    major: { id: 'major', name: '大阿卡纳', short: '大阿卡纳', symbol: '☀', element: '灵魂主轴', count: MAJOR_ARCANA.length },
+    wands: { id: 'wands', name: '权杖 · 火', short: '权杖', symbol: '🜂', element: '火', count: 14 },
+    cups: { id: 'cups', name: '圣杯 · 水', short: '圣杯', symbol: '🜄', element: '水', count: 14 },
+    swords: { id: 'swords', name: '宝剑 · 风', short: '宝剑', symbol: '🜁', element: '风', count: 14 },
+    pentacles: { id: 'pentacles', name: '星币 · 土', short: '星币', symbol: '🜃', element: '土', count: 14 }
+  };
+
+  function getCardById(id) {
+    return CARD_MAP[id] || ALL_CARDS[0];
+  }
+
+  function getDeckByMode(modeId) {
+    return modeId === 'major' ? MAJOR_ARCANA : ALL_CARDS;
+  }
+
   global.MeilingTarotData = {
     MAJOR_ARCANA,
+    MINOR_ARCANA,
+    ALL_CARDS,
+    DECK_MODES,
+    SUITS_META,
     TOPICS,
     SPREADS,
-    ELEMENTS_META
+    ELEMENTS_META,
+    getCardById,
+    getDeckByMode
   };
 })(window);
