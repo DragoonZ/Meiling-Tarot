@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090814" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="美灵塔罗 · Meiling Celestial Tarot — 沉浸式星辰塔罗牌占卜小程序，包含二十二张大阿卡纳原创艺术牌面、经典四牌阵、洗牌抽牌仪式、深度解读与签文海报生成。" />
+  <title>美灵塔罗 · 星辰占卜殿堂</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090814'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23D4AF6A' stroke-width='2'/%3E%3Cpath d='M32 10 L36 28 L54 32 L36 36 L32 54 L28 36 L10 32 L28 28 Z' fill='%23D4AF6A'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 背景天幕：绒面祭坛 + 动态星尘粒子画布 -->
+  <div class="altar-backdrop" aria-hidden="true"></div>
+  <canvas id="starfield" class="starfield-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-vignette" aria-hidden="true"></div>
+
+  <!-- 顶部导航栏（小程序风格轻盈玻璃态） -->
+  <header class="top-nav">
+    <button type="button" class="brand-btn" id="btnHome" title="返回欢迎殿堂">
+      <span class="brand-sigil" aria-hidden="true">✦</span>
+      <span class="brand-text">
+        <span class="brand-title">美灵塔罗</span>
+        <span class="brand-sub">MEILING TAROT</span>
+      </span>
+    </button>
+
+    <div class="nav-actions">
+      <button type="button" class="icon-pill" id="btnCodex" title="二十二大阿卡纳牌义图鉴">
+        <span class="pill-icon" aria-hidden="true">❖</span>
+        <span class="pill-label">牌义图鉴</span>
+      </button>
+      <button type="button" class="icon-pill" id="btnHistory" title="查看过往占卜档案">
+        <span class="pill-icon" aria-hidden="true">☾</span>
+        <span class="pill-label">占卜档案</span>
+        <span class="badge-count hidden" id="historyBadge">0</span>
+      </button>
+      <button type="button" class="icon-circle" id="btnSound" title="切换仪式音效" aria-label="切换仪式音效">
+        <span id="soundIcon">♪</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 仪式进度指示条（进入占卜流程后显示） -->
+  <nav class="step-tracker hidden" id="stepTracker" aria-label="占卜流程">
+    <div class="step-dot" data-step="setup"><span class="dot-num">1</span><span class="dot-name">净心问卜</span></div>
+    <div class="step-line"></div>
+    <div class="step-dot" data-step="shuffle"><span class="dot-num">2</span><span class="dot-name">洗牌感应</span></div>
+    <div class="step-line"></div>
+    <div class="step-dot" data-step="draw"><span class="dot-num">3</span><span class="dot-name">星弧抽牌</span></div>
+    <div class="step-line"></div>
+    <div class="step-dot" data-step="reveal"><span class="dot-num">4</span><span class="dot-name">揭牌启示</span></div>
+  </nav>
+
+  <main class="app-shell">
+    <!-- ========== 视图 1：欢迎殿堂 ========== -->
+    <section class="view active" id="view-welcome">
+      <div class="hero-stage">
+        <div class="hero-eyebrow">✦  二十二大阿卡纳 · 星辰秘境占卜  ✦</div>
+        <h1 class="hero-title">星辰低语，牌面映心</h1>
+        <p class="hero-subtitle">
+          在静谧片刻里沉淀呼吸，向潜意识提出一个诚实的问题。<br />
+          二十二张鎏金大阿卡纳，为你照见当下能量与前路微光。
+        </p>
+
+        <!-- 三张悬浮预览牌 -->
+        <div class="hero-cards-fan" aria-hidden="true">
+          <div class="hero-card hero-card-left">
+            <img src="assets/images/cards/02-high-priestess.webp" alt="" loading="eager" />
+          </div>
+          <div class="hero-card hero-card-center">
+            <img src="assets/images/cards/17-star.webp" alt="" loading="eager" />
+          </div>
+          <div class="hero-card hero-card-right">
+            <img src="assets/images/cards/19-sun.webp" alt="" loading="eager" />
+          </div>
+        </div>
+
+        <div class="hero-cta-group">
+          <button type="button" class="btn-primary btn-glow" id="btnStartRitual">
+            <span class="btn-sparkle">✦</span> 开启星辰占卜
+          </button>
+          <button type="button" class="btn-secondary" id="btnQuickDaily">
+            抽一张今日启示牌
+          </button>
+        </div>
+
+        <div class="hero-features">
+          <div class="feature-chip">
+            <span class="fc-icon">◈</span>
+            <span>四大经典牌阵</span>
+          </div>
+          <div class="feature-chip">
+            <span class="fc-icon">☾</span>
+            <span>正逆位深度解析</span>
+          </div>
+          <div class="feature-chip">
+            <span class="fc-icon">✦</span>
+            <span>专属签文海报生成</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 视图 2：净心问卜与牌阵选择 ========== -->
+    <section class="view" id="view-setup">
+      <div class="panel-card">
+        <div class="section-header">
+          <span class="section-kicker">STEP 01 · 设定意图</span>
+          <h2 class="section-title">此刻，你最想探寻什么？</h2>
+        </div>
+
+        <!-- 问卜主题 -->
+        <div class="field-block">
+          <label class="field-label">选择问卜主题</label>
+          <div class="topic-grid" id="topicGrid"></div>
+        </div>
+
+        <!-- 心中困惑输入 -->
+        <div class="field-block">
+          <label class="field-label" for="questionInput">
+            写下心中的困惑 <span class="label-hint">（可留空，默念心愿即可）</span>
+          </label>
+          <div class="input-wrap">
+            <textarea
+              id="questionInput"
+              class="question-input"
+              rows="2"
+              maxlength="120"
+              placeholder="例如：未来一个月，我最需要把握的核心契机是什么？"
+            ></textarea>
+            <span class="char-counter" id="charCounter">0 / 120</span>
+          </div>
+          <div class="prompt-chips" id="promptChips"></div>
+        </div>
+
+        <!-- 选择牌阵 -->
+        <div class="field-block">
+          <label class="field-label">选择塔罗牌阵</label>
+          <div class="spread-grid" id="spreadGrid"></div>
+        </div>
+
+        <!-- 逆位开关 -->
+        <div class="setup-options-row">
+          <label class="toggle-wrap" for="toggleReversed">
+            <input type="checkbox" id="toggleReversed" checked />
+            <span class="toggle-slider"></span>
+            <span class="toggle-text">
+              <strong>启用逆位牌</strong>
+              <small>逆位呈现内在盲区与校准提醒，解读更立体（推荐开启）</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="btn-ghost" id="btnBackWelcome">返回</button>
+          <button type="button" class="btn-primary btn-glow" id="btnToShuffle">
+            进入洗牌仪式 <span class="btn-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 视图 3：洗牌与切牌仪式 ========== -->
+    <section class="view" id="view-shuffle">
+      <div class="ritual-stage">
+        <div class="section-header center">
+          <span class="section-kicker">STEP 02 · 能量调频</span>
+          <h2 class="section-title">深呼吸，默念你的问题</h2>
+          <p class="ritual-question-echo" id="shuffleQuestionEcho"></p>
+        </div>
+
+        <div class="shuffle-arena" id="shuffleArena">
+          <div class="sacred-ring ring-outer"></div>
+          <div class="sacred-ring ring-inner"></div>
+          <div class="shuffle-deck" id="shuffleDeck"></div>
+        </div>
+
+        <p class="ritual-guide-text" id="shuffleGuide">
+          正在打乱二十二张大阿卡纳星流……请在心里默念问题三遍
+        </p>
+
+        <div class="action-bar center">
+          <button type="button" class="btn-ghost" id="btnReshuffle">再次洗牌</button>
+          <button type="button" class="btn-primary btn-glow" id="btnFinishShuffle">
+            ✦ 注入直觉并展牌
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 视图 4：星弧抽牌台 ========== -->
+    <section class="view" id="view-draw">
+      <div class="draw-stage">
+        <div class="section-header center">
+          <span class="section-kicker">STEP 03 · 直觉契合</span>
+          <h2 class="section-title" id="drawTitle">请凭第一直觉抽取 3 张牌</h2>
+          <p class="draw-subtitle" id="drawSubtitle">轻触那张向你发出微光召唤的牌背</p>
+        </div>
+
+        <!-- 星弧牌扇 / 移动端流畅滑动牌带 -->
+        <div class="deck-fan-viewport" id="deckFanViewport">
+          <div class="deck-fan-track" id="deckFanTrack"></div>
+        </div>
+        <p class="scroll-hint-mobile">← 左右滑动浏览全部 22 张星辰牌背 →</p>
+
+        <!-- 牌位收集槽 -->
+        <div class="slot-tray" id="slotTray"></div>
+
+        <div class="action-bar center">
+          <button type="button" class="btn-ghost" id="btnAutoDraw">交由直觉随机抽齐</button>
+          <button type="button" class="btn-primary btn-glow hidden" id="btnProceedReveal">
+            ✦ 翻开命运之牌
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 视图 5：揭牌与深度解读 ========== -->
+    <section class="view" id="view-reveal">
+      <div class="reveal-header">
+        <div class="reveal-meta-bar">
+          <span class="meta-pill" id="revealTopicPill">综合运势</span>
+          <span class="meta-pill meta-pill-gold" id="revealSpreadPill">圣三角 · 时间之流</span>
+        </div>
+        <h2 class="reveal-question" id="revealQuestion">静心默念的星辰启示</h2>
+        <p class="reveal-tip" id="revealTip">点击每一张牌面依次揭晓，或点击下方按钮一键翻牌</p>
+      </div>
+
+      <!-- 3D 翻牌牌阵区 -->
+      <div class="spread-board" id="spreadBoard"></div>
+
+      <div class="reveal-controls" id="revealControls">
+        <button type="button" class="btn-primary btn-glow" id="btnFlipAll">
+          ✦ 一键翻开全部牌面
+        </button>
+      </div>
+
+      <!-- 全部翻开后展示的深度解读区 -->
+      <div class="reading-report hidden" id="readingReport">
+        <!-- 灵魂箴言横幅 -->
+        <div class="oracle-banner">
+          <div class="oracle-label">✦ 本局星辰箴言 ✦</div>
+          <blockquote class="oracle-quote" id="reportOracle"></blockquote>
+        </div>
+
+        <!-- 美灵综合启示卡 -->
+        <article class="synthesis-card">
+          <div class="synthesis-head">
+            <div>
+              <span class="section-kicker">HOLISTIC READING</span>
+              <h3 class="synthesis-title">美灵综合启示</h3>
+            </div>
+            <span class="polarity-badge" id="reportPolarity">星流顺畅</span>
+          </div>
+          <p class="synthesis-narrative" id="reportNarrative"></p>
+          <p class="synthesis-polarity-desc" id="reportPolarityDesc"></p>
+
+          <!-- 四元素能量条 -->
+          <div class="elements-panel">
+            <div class="elements-title">四元素能量分布</div>
+            <div class="elements-bars" id="elementsBars"></div>
+            <p class="elements-note" id="elementsNote"></p>
+          </div>
+        </article>
+
+        <!-- 逐牌深度精解 -->
+        <div class="cards-detail-section">
+          <div class="section-header">
+            <span class="section-kicker">CARD BY CARD</span>
+            <h3 class="section-title-sm">逐牌深度精解</h3>
+          </div>
+          <div class="card-detail-list" id="cardDetailList"></div>
+        </div>
+
+        <!-- 分享与操作底栏 -->
+        <div class="report-actions">
+          <button type="button" class="btn-primary btn-glow" id="btnGeneratePoster">
+            ✦ 生成精美签文海报
+          </button>
+          <button type="button" class="btn-secondary" id="btnCopyText">
+            复制解读文案
+          </button>
+          <button type="button" class="btn-ghost" id="btnNewReading">
+            开启新一轮占卜
+          </button>
+        </div>
+
+        <p class="disclaimer-note">
+          ✦ 塔罗并非既定宿命，而是一面映照潜意识与可能性的明镜。愿这份启示伴你更清醒、温柔地走向心中所愿。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========== 抽屉：占卜档案（历史记录） ========== -->
+  <div class="modal-overlay hidden" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="drawer-sheet">
+      <div class="modal-head">
+        <div>
+          <span class="section-kicker">ARCHIVES</span>
+          <h3 id="historyTitle">星辰占卜档案</h3>
+        </div>
+        <button type="button" class="close-btn" data-close="historyModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="drawer-body" id="historyList"></div>
+      <div class="drawer-foot">
+        <button type="button" class="btn-ghost btn-sm" id="btnClearHistory">清空全部记录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：二十二大阿卡纳牌义图鉴 ========== -->
+  <div class="modal-overlay hidden" id="codexModal" role="dialog" aria-modal="true" aria-labelledby="codexTitle">
+    <div class="modal-sheet modal-sheet-lg">
+      <div class="modal-head">
+        <div>
+          <span class="section-kicker">MAJOR ARCANA CODEX</span>
+          <h3 id="codexTitle">二十二大阿卡纳图鉴</h3>
+        </div>
+        <button type="button" class="close-btn" data-close="codexModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="codex-filters" id="codexFilters">
+        <button type="button" class="filter-pill active" data-element="all">全部 (22)</button>
+        <button type="button" class="filter-pill" data-element="火">火元素</button>
+        <button type="button" class="filter-pill" data-element="水">水元素</button>
+        <button type="button" class="filter-pill" data-element="风">风元素</button>
+        <button type="button" class="filter-pill" data-element="土">土元素</button>
+      </div>
+      <div class="codex-body" id="codexBody"></div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：单卡图鉴详情 ========== -->
+  <div class="modal-overlay hidden" id="cardInspectModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div id="inspectHeadTitle"></div>
+        <button type="button" class="close-btn" data-close="cardInspectModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="inspect-body" id="inspectBody"></div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：签文海报预览与下载 ========== -->
+  <div class="modal-overlay hidden" id="posterModal" role="dialog" aria-modal="true" aria-labelledby="posterTitle">
+    <div class="modal-sheet modal-sheet-poster">
+      <div class="modal-head">
+        <div>
+          <span class="section-kicker">ORACLE POSTER</span>
+          <h3 id="posterTitle">专属星辰签文海报</h3>
+        </div>
+        <button type="button" class="close-btn" data-close="posterModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="poster-preview-wrap">
+        <img id="posterPreviewImg" class="poster-preview-img" alt="美灵塔罗签文海报" />
+      </div>
+      <div class="poster-actions">
+        <a id="btnDownloadPoster" class="btn-primary btn-glow" download="meiling-tarot-oracle.png">
+          保存高清签文图片
+        </a>
+        <p class="poster-hint">移动端也可直接长按上方海报保存到相册，分享给好友</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 脚本按序加载，兼容本地直接打开与静态服务器 -->
+  <script src="js/tarot-data.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/reading-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
