@@ -1,0 +1,11 @@
+# Raw uncompressed source renders (optimized WebP assets in assets/images/ are committed)
+assets/images/raw/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+node_modules/
